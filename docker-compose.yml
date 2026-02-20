@@ -1,0 +1,95 @@
+# Mullvad VPN Proxy Pool via gluetun
+# Provides HTTP proxy endpoints with VPN-tunneled traffic
+# Each container gets its own WireGuard key and exit server
+#
+# Usage:
+#   cp .env.example .env    # Edit with your Mullvad WireGuard keys
+#   docker compose up -d    # Start proxy pool
+#
+# Proxy endpoints: :8888, :8889, :8890 (HTTP)
+# Health check:    :9999 per container (internal)
+
+services:
+  proxy-1:
+    image: ghcr.io/qdm12/gluetun:latest
+    container_name: mullvad-proxy-1
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - "8888:8888"
+    environment:
+      - VPN_SERVICE_PROVIDER=mullvad
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=${MULLVAD_WG_PRIVATE_KEY_0}
+      - WIREGUARD_ADDRESSES=${MULLVAD_WG_ADDRESS_0}
+      - SERVER_COUNTRIES=${PROXY1_COUNTRY:-USA}
+      - SERVER_CITIES=${PROXY1_CITY:-Los Angeles CA}
+      - HTTPPROXY=on
+      - HTTPPROXY_LISTENING_ADDRESS=:8888
+      - SHADOWSOCKS=off
+      - BLOCK_MALICIOUS=on
+      - DOT=on
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9999"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  proxy-2:
+    image: ghcr.io/qdm12/gluetun:latest
+    container_name: mullvad-proxy-2
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - "8889:8888"
+    environment:
+      - VPN_SERVICE_PROVIDER=mullvad
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=${MULLVAD_WG_PRIVATE_KEY_1}
+      - WIREGUARD_ADDRESSES=${MULLVAD_WG_ADDRESS_1}
+      - SERVER_COUNTRIES=${PROXY2_COUNTRY:-USA}
+      - SERVER_CITIES=${PROXY2_CITY:-New York NY}
+      - HTTPPROXY=on
+      - HTTPPROXY_LISTENING_ADDRESS=:8888
+      - SHADOWSOCKS=off
+      - BLOCK_MALICIOUS=on
+      - DOT=on
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9999"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  proxy-3:
+    image: ghcr.io/qdm12/gluetun:latest
+    container_name: mullvad-proxy-3
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - "8890:8888"
+    environment:
+      - VPN_SERVICE_PROVIDER=mullvad
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=${MULLVAD_WG_PRIVATE_KEY_2}
+      - WIREGUARD_ADDRESSES=${MULLVAD_WG_ADDRESS_2}
+      - SERVER_COUNTRIES=${PROXY3_COUNTRY:-Germany}
+      - SERVER_CITIES=${PROXY3_CITY:-Frankfurt}
+      - HTTPPROXY=on
+      - HTTPPROXY_LISTENING_ADDRESS=:8888
+      - SHADOWSOCKS=off
+      - BLOCK_MALICIOUS=on
+      - DOT=on
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9999"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
