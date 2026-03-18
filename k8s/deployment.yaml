@@ -1,0 +1,256 @@
+# Mullvad proxy pool — Kubernetes deployment.
+# Mirrors the docker-compose.yml pool (3 gluetun instances, HTTP proxy).
+# Requires a Secret named 'mullvad-wg' in the target namespace with keys:
+#   MULLVAD_WG_PRIVATE_KEY_0, MULLVAD_WG_ADDRESS_0
+#   MULLVAD_WG_PRIVATE_KEY_1, MULLVAD_WG_ADDRESS_1
+#   MULLVAD_WG_PRIVATE_KEY_2, MULLVAD_WG_ADDRESS_2
+#
+# Usage:
+#   k0 proxy mullvad connect   # verifies containers running (docker) or pods ready (k8s)
+#   k0 proxy mullvad run --node toa --proxy 1 -- curl https://ipinfo.io
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mullvad-proxy-1
+  namespace: networking
+  labels:
+    app: mullvad-proxy
+    proxy: "1"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mullvad-proxy
+      proxy: "1"
+  template:
+    metadata:
+      labels:
+        app: mullvad-proxy
+        proxy: "1"
+    spec:
+      containers:
+        - name: gluetun
+          image: ghcr.io/qdm12/gluetun:latest
+          ports:
+            - containerPort: 8888
+              name: http-proxy
+          securityContext:
+            capabilities:
+              add: [NET_ADMIN]
+          volumeMounts:
+            - name: dev-net-tun
+              mountPath: /dev/net/tun
+          env:
+            - name: VPN_SERVICE_PROVIDER
+              value: mullvad
+            - name: VPN_TYPE
+              value: wireguard
+            - name: HTTPPROXY
+              value: "on"
+            - name: HTTPPROXY_LISTENING_ADDRESS
+              value: ":8888"
+            - name: SHADOWSOCKS
+              value: "off"
+            - name: BLOCK_MALICIOUS
+              value: "on"
+            - name: DOT
+              value: "on"
+            - name: SERVER_COUNTRIES
+              value: USA
+            - name: SERVER_CITIES
+              value: Los Angeles CA
+            - name: WIREGUARD_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mullvad-wg
+                  key: MULLVAD_WG_PRIVATE_KEY_0
+            - name: WIREGUARD_ADDRESSES
+              valueFrom:
+                secretKeyRef:
+                  name: mullvad-wg
+                  key: MULLVAD_WG_ADDRESS_0
+      volumes:
+        - name: dev-net-tun
+          hostPath:
+            path: /dev/net/tun
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mullvad-proxy-1
+  namespace: networking
+  labels:
+    app: mullvad-proxy
+spec:
+  selector:
+    app: mullvad-proxy
+    proxy: "1"
+  ports:
+    - port: 8888
+      targetPort: 8888
+      name: http-proxy
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mullvad-proxy-2
+  namespace: networking
+  labels:
+    app: mullvad-proxy
+    proxy: "2"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mullvad-proxy
+      proxy: "2"
+  template:
+    metadata:
+      labels:
+        app: mullvad-proxy
+        proxy: "2"
+    spec:
+      containers:
+        - name: gluetun
+          image: ghcr.io/qdm12/gluetun:latest
+          ports:
+            - containerPort: 8888
+              name: http-proxy
+          securityContext:
+            capabilities:
+              add: [NET_ADMIN]
+          volumeMounts:
+            - name: dev-net-tun
+              mountPath: /dev/net/tun
+          env:
+            - name: VPN_SERVICE_PROVIDER
+              value: mullvad
+            - name: VPN_TYPE
+              value: wireguard
+            - name: HTTPPROXY
+              value: "on"
+            - name: HTTPPROXY_LISTENING_ADDRESS
+              value: ":8888"
+            - name: SHADOWSOCKS
+              value: "off"
+            - name: BLOCK_MALICIOUS
+              value: "on"
+            - name: DOT
+              value: "on"
+            - name: SERVER_COUNTRIES
+              value: USA
+            - name: SERVER_CITIES
+              value: New York NY
+            - name: WIREGUARD_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mullvad-wg
+                  key: MULLVAD_WG_PRIVATE_KEY_1
+            - name: WIREGUARD_ADDRESSES
+              valueFrom:
+                secretKeyRef:
+                  name: mullvad-wg
+                  key: MULLVAD_WG_ADDRESS_1
+      volumes:
+        - name: dev-net-tun
+          hostPath:
+            path: /dev/net/tun
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mullvad-proxy-2
+  namespace: networking
+  labels:
+    app: mullvad-proxy
+spec:
+  selector:
+    app: mullvad-proxy
+    proxy: "2"
+  ports:
+    - port: 8888
+      targetPort: 8888
+      name: http-proxy
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mullvad-proxy-3
+  namespace: networking
+  labels:
+    app: mullvad-proxy
+    proxy: "3"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mullvad-proxy
+      proxy: "3"
+  template:
+    metadata:
+      labels:
+        app: mullvad-proxy
+        proxy: "3"
+    spec:
+      containers:
+        - name: gluetun
+          image: ghcr.io/qdm12/gluetun:latest
+          ports:
+            - containerPort: 8888
+              name: http-proxy
+          securityContext:
+            capabilities:
+              add: [NET_ADMIN]
+          volumeMounts:
+            - name: dev-net-tun
+              mountPath: /dev/net/tun
+          env:
+            - name: VPN_SERVICE_PROVIDER
+              value: mullvad
+            - name: VPN_TYPE
+              value: wireguard
+            - name: HTTPPROXY
+              value: "on"
+            - name: HTTPPROXY_LISTENING_ADDRESS
+              value: ":8888"
+            - name: SHADOWSOCKS
+              value: "off"
+            - name: BLOCK_MALICIOUS
+              value: "on"
+            - name: DOT
+              value: "on"
+            - name: SERVER_COUNTRIES
+              value: Germany
+            - name: SERVER_CITIES
+              value: Frankfurt
+            - name: WIREGUARD_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mullvad-wg
+                  key: MULLVAD_WG_PRIVATE_KEY_2
+            - name: WIREGUARD_ADDRESSES
+              valueFrom:
+                secretKeyRef:
+                  name: mullvad-wg
+                  key: MULLVAD_WG_ADDRESS_2
+      volumes:
+        - name: dev-net-tun
+          hostPath:
+            path: /dev/net/tun
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mullvad-proxy-3
+  namespace: networking
+  labels:
+    app: mullvad-proxy
+spec:
+  selector:
+    app: mullvad-proxy
+    proxy: "3"
+  ports:
+    - port: 8888
+      targetPort: 8888
+      name: http-proxy
